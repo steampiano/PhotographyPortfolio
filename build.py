@@ -389,6 +389,29 @@ def _instagram_request(url):
     return urllib.request.Request(url, headers={"User-Agent": INSTAGRAM_USER_AGENT})
 
 
+def _profile_page_pic_url(clean_handle):
+    """The profile picture URL scraped from instagram.com/<handle>/'s og:image
+    meta tag, or None. Needs the logged-in session; best-effort like the rest."""
+    if not _instagram_session_id():
+        return None
+    try:
+        req = _instagram_request(f"https://www.instagram.com/{clean_handle}/")
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            page = resp.read().decode("utf-8", "replace")
+    except (urllib.error.URLError, TimeoutError):
+        return None
+    # Prefer the full-size picture embedded in the page's JSON (the og:image
+    # tag is only a 150px thumbnail), then fall back to og:image.
+    m = re.search(r'"profile_pic_url_hd"\s*:\s*"([^"]+)"', page)
+    if m:
+        try:
+            return json.loads('"' + m.group(1) + '"')
+        except ValueError:
+            pass
+    m = re.search(r'property="og:image"\s+content="([^"]+)"', page)
+    return html.unescape(m.group(1)) if m else None
+
+
 def fetch_avatar(handle, force=False):
     """Download a handle's Instagram profile picture to avatars/<handle>.jpg.
 
@@ -414,8 +437,12 @@ def fetch_avatar(handle, force=False):
             data = json.loads(resp.read())
         pic_url = data["data"]["user"]["profile_pic_url_hd"]
     except (urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, json.JSONDecodeError) as e:
-        last_avatar_error = f"{clean}: {getattr(e, 'code', None) or type(e).__name__}"
-        return False
+        # The JSON endpoint now 404s even with a login; the profile page itself
+        # still loads and carries the same picture as its og:image tag.
+        pic_url = _profile_page_pic_url(clean)
+        if not pic_url:
+            last_avatar_error = f"{clean}: {getattr(e, 'code', None) or type(e).__name__}"
+            return False
 
     try:
         img_req = urllib.request.Request(pic_url, headers={"User-Agent": INSTAGRAM_USER_AGENT})
