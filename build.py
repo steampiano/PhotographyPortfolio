@@ -437,12 +437,11 @@ def fetch_avatar(handle, force=False):
             data = json.loads(resp.read())
         pic_url = data["data"]["user"]["profile_pic_url_hd"]
     except (urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, json.JSONDecodeError) as e:
-        # The JSON endpoint now 404s even with a login; the profile page itself
-        # still loads and carries the same picture as its og:image tag.
-        pic_url = _profile_page_pic_url(clean)
-        if not pic_url:
-            last_avatar_error = f"{clean}: {getattr(e, 'code', None) or type(e).__name__}"
-            return False
+        # A profile-page fallback was tried here and removed: the page's
+        # embedded profile_pic_url_hd belongs to the *logged-in viewer*, so
+        # every handle got the session owner's own photo. Fail instead.
+        last_avatar_error = f"{clean}: {getattr(e, 'code', None) or type(e).__name__}"
+        return False
 
     try:
         img_req = urllib.request.Request(pic_url, headers={"User-Agent": INSTAGRAM_USER_AGENT})
