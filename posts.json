@@ -1,5 +1,99 @@
 [
   {
+    "image": "photos/All else/exp-DSC07356.jpg",
+    "thumb": "thumbs/All else/exp-DSC07356.jpg",
+    "preview": "previews/All else/exp-DSC07356.jpg",
+    "caption": "",
+    "date": "2026-10-23T16:30:43",
+    "event": "",
+    "people": [
+      "@spooce.focks",
+      "@cryingghosts"
+    ],
+    "tags": [],
+    "featured": false,
+    "collection": "fursuit",
+    "exif": {
+      "camera": "Sony Alpha 7 IV",
+      "aperture": "f/4.5",
+      "shutter": "1/400s",
+      "iso": "ISO 100",
+      "focal_length": "35mm"
+    },
+    "permalink": "photo/photos-all-else-exp-dsc07356.html"
+  },
+  {
+    "image": "photos/All else/exp-DSC07264.jpg",
+    "thumb": "thumbs/All else/exp-DSC07264.jpg",
+    "preview": "previews/All else/exp-DSC07264.jpg",
+    "caption": "",
+    "date": "2026-10-23T16:15:53",
+    "event": "",
+    "people": [
+      "@supdawg1e",
+      "@korusamaa",
+      "@spacey.universes"
+    ],
+    "tags": [],
+    "featured": false,
+    "collection": "fursuit",
+    "exif": {
+      "camera": "Sony Alpha 7 IV",
+      "aperture": "f/7.1",
+      "shutter": "1/250s",
+      "iso": "ISO 320",
+      "focal_length": "35mm"
+    },
+    "permalink": "photo/photos-all-else-exp-dsc07264.html"
+  },
+  {
+    "image": "photos/All else/exp-DSC07262.jpg",
+    "thumb": "thumbs/All else/exp-DSC07262.jpg",
+    "preview": "previews/All else/exp-DSC07262.jpg",
+    "caption": "",
+    "date": "2026-10-23T16:14:44",
+    "event": "",
+    "people": [
+      "@longdragon_1634",
+      "@issun_wolfie",
+      "@uhhstoof"
+    ],
+    "tags": [],
+    "featured": true,
+    "collection": "fursuit",
+    "exif": {
+      "camera": "Sony Alpha 7 IV",
+      "aperture": "f/7.1",
+      "shutter": "1/250s",
+      "iso": "ISO 320",
+      "focal_length": "35mm"
+    },
+    "permalink": "photo/photos-all-else-exp-dsc07262.html"
+  },
+  {
+    "image": "photos/All else/exp-DSC07243.jpg",
+    "thumb": "thumbs/All else/exp-DSC07243.jpg",
+    "preview": "previews/All else/exp-DSC07243.jpg",
+    "caption": "",
+    "date": "2026-10-23T16:12:30",
+    "event": "",
+    "people": [
+      "@supdawg1e",
+      "@spacey.universes"
+    ],
+    "tags": [],
+    "featured": false,
+    "collection": "fursuit",
+    "exif": {
+      "camera": "Sony Alpha 7 IV",
+      "aperture": "f/5.6",
+      "shutter": "1/250s",
+      "iso": "ISO 125",
+      "focal_length": "35mm"
+    },
+    "permalink": "photo/photos-all-else-exp-dsc07243.html"
+  },
+  {
     "image": "photos/AC 2026/exp-DSC06009.jpg",
     "thumb": "thumbs/AC 2026/exp-DSC06009.jpg",
     "preview": "previews/AC 2026/exp-DSC06009.jpg",
