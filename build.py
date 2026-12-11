@@ -71,6 +71,7 @@ at all (e.g. screenshots, graphics).
 """
 
 import colorsys
+import hashlib
 import json
 import math
 import os
@@ -367,6 +368,7 @@ INSTAGRAM_WEB_APP_ID = "936619743392459"
 # Why the most recent avatar fetch failed, for callers that want to tell the
 # user (fetch_avatar itself stays silent so one bad handle never breaks a build).
 last_avatar_error = None
+_avatar_hashes = {}  # md5 of each picture saved this run -> handle
 
 
 def _instagram_session_id():
@@ -390,8 +392,14 @@ def _instagram_request(url):
 
 
 def _profile_page_pic_url(clean_handle):
-    """The profile picture URL scraped from instagram.com/<handle>/'s og:image
-    meta tag, or None. Needs the logged-in session; best-effort like the rest."""
+    """The profile picture URL from instagram.com/<handle>/'s og:image meta
+    tag (a 150px image), or None. Needs the logged-in session.
+
+    og:image is deliberately the ONLY source used: the page also embeds a
+    full-size profile_pic_url_hd, but that one is the *logged-in viewer's* own
+    picture, identical on every profile — using it once stamped the session
+    owner's photo onto every handle.
+    """
     if not _instagram_session_id():
         return None
     try:
@@ -400,14 +408,6 @@ def _profile_page_pic_url(clean_handle):
             page = resp.read().decode("utf-8", "replace")
     except (urllib.error.URLError, TimeoutError):
         return None
-    # Prefer the full-size picture embedded in the page's JSON (the og:image
-    # tag is only a 150px thumbnail), then fall back to og:image.
-    m = re.search(r'"profile_pic_url_hd"\s*:\s*"([^"]+)"', page)
-    if m:
-        try:
-            return json.loads('"' + m.group(1) + '"')
-        except ValueError:
-            pass
     m = re.search(r'property="og:image"\s+content="([^"]+)"', page)
     return html.unescape(m.group(1)) if m else None
 
@@ -437,11 +437,12 @@ def fetch_avatar(handle, force=False):
             data = json.loads(resp.read())
         pic_url = data["data"]["user"]["profile_pic_url_hd"]
     except (urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, json.JSONDecodeError) as e:
-        # A profile-page fallback was tried here and removed: the page's
-        # embedded profile_pic_url_hd belongs to the *logged-in viewer*, so
-        # every handle got the session owner's own photo. Fail instead.
-        last_avatar_error = f"{clean}: {getattr(e, 'code', None) or type(e).__name__}"
-        return False
+        # The JSON endpoint 404s even when logged in; the profile page still
+        # carries this profile's own picture as its og:image tag.
+        pic_url = _profile_page_pic_url(clean)
+        if not pic_url:
+            last_avatar_error = f"{clean}: {getattr(e, 'code', None) or type(e).__name__}"
+            return False
 
     try:
         img_req = urllib.request.Request(pic_url, headers={"User-Agent": INSTAGRAM_USER_AGENT})
@@ -450,6 +451,16 @@ def fetch_avatar(handle, force=False):
     except (urllib.error.URLError, TimeoutError) as e:
         last_avatar_error = f"{clean}: image download {getattr(e, 'code', None) or type(e).__name__}"
         return False
+
+    # Safety net: two different handles never share a profile picture. If this
+    # run already saved identical bytes for another handle, something is
+    # returning one picture for everyone (e.g. the viewer's own) — don't write.
+    digest = hashlib.md5(img_data).hexdigest()
+    other = _avatar_hashes.get(digest)
+    if other and other != clean:
+        last_avatar_error = f"{clean}: same picture as {other} (refusing to save)"
+        return False
+    _avatar_hashes[digest] = clean
 
     os.makedirs(AVATARS_DIR, exist_ok=True)
     with open(out_path, "wb") as f:
@@ -470,7 +481,7 @@ def fetch_avatars_for(posts, force=False):
     updated = 0
     for i, handle in enumerate(handles):
         if i > 0:
-            time.sleep(1.5)
+            time.sleep(3)
         if fetch_avatar(handle, force=force):
             updated += 1
             print(f"  fetched avatar for {handle}")
