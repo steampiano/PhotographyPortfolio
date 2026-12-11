@@ -9,8 +9,13 @@
 
 set shellCmd to "export PATH=/opt/homebrew/bin:/usr/bin:/bin; cd /Users/kev/Claude/photography-portfolio && python3 build.py && git add photos thumbs previews other-photos thumbs-other previews-other posts.json photo sitemap.xml avatars && { git diff --cached --quiet || git commit -m \"Update photos ($(date '+%Y-%m-%d %H:%M'))\"; } && { if [ \"$(git rev-list --count @{u}..HEAD 2>/dev/null || echo 0)\" -gt 0 ]; then git push && echo PUBLISHED; else echo NOCHANGES; fi; }"
 
+-- do shell script is one Apple event, which AppleScript abandons after 2
+-- minutes by default — a batch of full-size photos can take longer than that
+-- to push, and the dialog then reports a timeout even though the push worked.
 try
-	set shellOut to do shell script shellCmd
+	with timeout of 3600 seconds
+		set shellOut to do shell script shellCmd
+	end timeout
 	if shellOut contains "NOCHANGES" then
 		display dialog "No new photo changes to publish." & return & "Add photos and captions first, then run this again." buttons {"OK"} default button "OK" with title "Publish"
 	else

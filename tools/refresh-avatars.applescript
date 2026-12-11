@@ -7,8 +7,12 @@
 
 set shellCmd to "export PATH=/opt/homebrew/bin:/usr/bin:/bin; cd /Users/kev/Claude/photography-portfolio && python3 tools/refresh_avatars.py && git add avatars && { git diff --cached --quiet || git commit -m \"Refresh avatars ($(date '+%Y-%m-%d %H:%M'))\"; } && { if [ \"$(git rev-list --count @{u}..HEAD 2>/dev/null || echo 0)\" -gt 0 ]; then git push && echo PUBLISHED; else echo NOCHANGES; fi; }"
 
+-- Same long-run guard as publish.applescript: the default 2-minute Apple
+-- event timeout can fire while 38 avatars are still being fetched.
 try
-	set shellOut to do shell script shellCmd
+	with timeout of 3600 seconds
+		set shellOut to do shell script shellCmd
+	end timeout
 	if shellOut contains "NOCHANGES" then
 		display dialog "No avatar changes to publish." & return & "Everyone's cached picture matched what's on Instagram already." buttons {"OK"} default button "OK" with title "Refresh Avatars"
 	else
