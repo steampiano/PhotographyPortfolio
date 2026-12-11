@@ -1,2 +1,5 @@
 .DS_Store
 __pycache__/
+# Instagram sessionid cookie used by build.py to fetch avatars — a login
+# credential, never commit it.
+tools/instagram-session.txt

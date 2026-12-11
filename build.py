@@ -351,6 +351,43 @@ INSTAGRAM_USER_AGENT = (
     "SM-G611F; on7xreflte; samsungexynos7870; en_US; 493419337)"
 )
 
+# Instagram now answers that logged-out request with a 404 page, so avatar
+# fetching needs a logged-in session. Paste the value of your browser's
+# `sessionid` cookie for instagram.com into this file (one line). It is
+# gitignored and never leaves this Mac — Vercel's build doesn't need it,
+# since avatars are fetched locally and committed. Absent file = the old
+# logged-out request (which currently fails).
+INSTAGRAM_SESSION_FILE = os.path.join(BASE_DIR, "tools", "instagram-session.txt")
+INSTAGRAM_WEB_USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+)
+INSTAGRAM_WEB_APP_ID = "936619743392459"
+
+# Why the most recent avatar fetch failed, for callers that want to tell the
+# user (fetch_avatar itself stays silent so one bad handle never breaks a build).
+last_avatar_error = None
+
+
+def _instagram_session_id():
+    try:
+        with open(INSTAGRAM_SESSION_FILE, "r", encoding="utf-8") as f:
+            return f.read().strip().strip('"') or None
+    except OSError:
+        return None
+
+
+def _instagram_request(url):
+    """A Request for `url`, logged in if a session file is present."""
+    session_id = _instagram_session_id()
+    if session_id:
+        return urllib.request.Request(url, headers={
+            "User-Agent": INSTAGRAM_WEB_USER_AGENT,
+            "X-IG-App-ID": INSTAGRAM_WEB_APP_ID,
+            "Cookie": f"sessionid={session_id}",
+        })
+    return urllib.request.Request(url, headers={"User-Agent": INSTAGRAM_USER_AGENT})
+
 
 def fetch_avatar(handle, force=False):
     """Download a handle's Instagram profile picture to avatars/<handle>.jpg.
@@ -369,20 +406,23 @@ def fetch_avatar(handle, force=False):
     if os.path.exists(out_path) and not force:
         return False
 
-    info_url = f"https://i.instagram.com/api/v1/users/web_profile_info/?username={clean}"
+    global last_avatar_error
+    host = "www.instagram.com" if _instagram_session_id() else "i.instagram.com"
+    info_url = f"https://{host}/api/v1/users/web_profile_info/?username={clean}"
     try:
-        req = urllib.request.Request(info_url, headers={"User-Agent": INSTAGRAM_USER_AGENT})
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(_instagram_request(info_url), timeout=10) as resp:
             data = json.loads(resp.read())
         pic_url = data["data"]["user"]["profile_pic_url_hd"]
-    except (urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+    except (urllib.error.URLError, TimeoutError, KeyError, TypeError, ValueError, json.JSONDecodeError) as e:
+        last_avatar_error = f"{clean}: {getattr(e, 'code', None) or type(e).__name__}"
         return False
 
     try:
         img_req = urllib.request.Request(pic_url, headers={"User-Agent": INSTAGRAM_USER_AGENT})
         with urllib.request.urlopen(img_req, timeout=10) as resp:
             img_data = resp.read()
-    except (urllib.error.URLError, TimeoutError):
+    except (urllib.error.URLError, TimeoutError) as e:
+        last_avatar_error = f"{clean}: image download {getattr(e, 'code', None) or type(e).__name__}"
         return False
 
     os.makedirs(AVATARS_DIR, exist_ok=True)

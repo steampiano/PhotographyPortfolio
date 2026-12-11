@@ -34,6 +34,15 @@ def main():
     updated = build.fetch_avatars_for(posts, force=True)
     build.write_avatar_colors()
     print(f"Done: refreshed {updated}/{len(handles)} avatar(s).")
+    if handles and updated == 0:
+        # Without this the app reports "no avatar changes" when really every
+        # fetch failed (Instagram blocking the request, expired login, ...).
+        reason = build.last_avatar_error or "no response"
+        sys.exit(
+            "No avatars could be fetched from Instagram (last error: "
+            f"{reason}). Check that tools/instagram-session.txt holds a "
+            "current, logged-in sessionid cookie."
+        )
 
 
 if __name__ == "__main__":
